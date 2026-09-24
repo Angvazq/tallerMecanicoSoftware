@@ -1,0 +1,9 @@
+/home/angel/Escritorio/Taller mecanico/server/src/main/java/mx/tallernorte/api/TallerNorteApplication.java
+/home/angel/Escritorio/Taller mecanico/server/src/main/java/mx/tallernorte/api/auth/AuthController.java
+/home/angel/Escritorio/Taller mecanico/server/src/main/java/mx/tallernorte/api/auth/AuthDtos.java
+/home/angel/Escritorio/Taller mecanico/server/src/main/java/mx/tallernorte/api/auth/PasswordResetToken.java
+/home/angel/Escritorio/Taller mecanico/server/src/main/java/mx/tallernorte/api/auth/PasswordResetTokenRepository.java
+/home/angel/Escritorio/Taller mecanico/server/src/main/java/mx/tallernorte/api/config/SecurityConfig.java
+/home/angel/Escritorio/Taller mecanico/server/src/main/java/mx/tallernorte/api/user/User.java
+/home/angel/Escritorio/Taller mecanico/server/src/main/java/mx/tallernorte/api/user/UserRepository.java
+/home/angel/Escritorio/Taller mecanico/server/src/main/java/mx/tallernorte/api/user/UserRole.java

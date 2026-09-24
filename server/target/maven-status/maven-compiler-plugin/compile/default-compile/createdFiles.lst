@@ -1,0 +1,14 @@
+mx/tallernorte/api/auth/AuthDtos$UserResponse.class
+mx/tallernorte/api/auth/AuthDtos$ForgotPasswordRequest.class
+mx/tallernorte/api/TallerNorteApplication.class
+mx/tallernorte/api/auth/AuthDtos$LoginRequest.class
+mx/tallernorte/api/auth/AuthDtos$MessageResponse.class
+mx/tallernorte/api/auth/AuthDtos.class
+mx/tallernorte/api/auth/PasswordResetTokenRepository.class
+mx/tallernorte/api/auth/AuthDtos$RegisterRequest.class
+mx/tallernorte/api/user/UserRepository.class
+mx/tallernorte/api/config/SecurityConfig.class
+mx/tallernorte/api/auth/PasswordResetToken.class
+mx/tallernorte/api/auth/AuthController.class
+mx/tallernorte/api/user/User.class
+mx/tallernorte/api/user/UserRole.class
