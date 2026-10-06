@@ -1,5 +1,9 @@
 node_modules/
 dist/
+server/target/
 .mariadb-data/
 *.log
 .env
+CPdescargatxt/
+CPdescargatxt.zip
+sepomex.txt

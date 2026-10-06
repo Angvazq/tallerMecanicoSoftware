@@ -1,75 +1,60 @@
 <script setup>
-import { ref, computed } from 'vue'
-import { ArrowLeft, ArrowRight, CheckCircle2, Eye, EyeOff, LockKeyhole, Mail, ShieldCheck, UserRound, Wrench } from 'lucide-vue-next'
+import { computed, reactive, ref } from 'vue'
+import { Wrench } from 'lucide-vue-next'
+import { tallerFacade } from './services/TallerFacade'
 
-const screen = ref('login')
-const role = ref('cliente')
-const showPassword = ref(false)
-const submitted = ref(false)
-const error = ref('')
-const email = ref('')
-const password = ref('')
-const name = ref('')
-const message = computed(() => screen.value === 'forgot' ? 'Te enviaremos instrucciones para restablecer tu contraseña.' : '')
-
-async function submit() {
-  error.value = ''
-  const endpoint = screen.value === 'login' ? '/api/auth/login' : screen.value === 'register' ? '/api/auth/register' : '/api/auth/forgot-password'
-  const payload = screen.value === 'login' ? { email: email.value, password: password.value } : screen.value === 'register' ? { fullName: name.value, email: email.value, password: password.value, role: role.value.toUpperCase() } : { email: email.value }
-  try {
-    const response = await fetch(endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })
-    const data = await response.json()
-    if (!response.ok) throw new Error(data.message || 'No se pudo completar la solicitud.')
-    submitted.value = true
-  } catch (e) {
-    error.value = e.message === 'Failed to fetch' ? 'No se pudo conectar con el servidor. Intenta de nuevo en unos momentos.' : e.message
-  }
-}
+const screen = ref('login'), loading = ref(false), error = ref(''), success = ref('')
+const email = ref(''), password = ref(''), session = ref(null), photo = ref(null), workshopPhoto = ref(null)
+const workshops = ref([]), colonies = ref([]), workshopColonies = ref([]), customers = ref([]), totalPages = ref(0), currentPage = ref(0), editingId = ref(null), detail = ref(null)
+const filters = reactive({ estatus:'TODOS', order:'fullName', direction:'asc' })
+const client = reactive({ fullName:'', alternateContactName:'', age:'', birthDate:'', personalPhone:'', workPhone:'', email:'', workEmail:'', street:'', neighborhood:'', municipality:'', state:'', postalCode:'', tallerId:'' })
+const workshop = reactive({ nombre:'', calle:'', colonia:'', municipio:'', estado:'', cp:'', razonSocial:'', telefono:'', rfc:'', email:'' })
+const isAdmin = computed(() => session.value?.role === 'ADMINISTRADOR')
+/** Clears status messages before processing a new user action. */
+function clear(){ error.value=''; success.value='' }
+/** Validates a selected browser image before submitting it to the API. */
+function chooseImage(event, target){ const file=event.target.files?.[0]; if(!file)return; if(!['image/jpeg','image/png','image/webp','image/gif'].includes(file.type)||file.size>15*1024*1024){event.target.value=''; error.value='La foto debe ser JPEG, PNG, WEBP o GIF de máximo 15 MB.'; return} target.value=file }
+/** Loads workshops after an authorized login. */
+async function loadWorkshops(){ workshops.value=await tallerFacade.workshops(session.value.accessToken) }
+/** Loads the selected workshop's current customer page. */
+async function loadCustomers(page=0){ if(!client.tallerId)return; const result=await tallerFacade.clients({tallerId:client.tallerId,estatus:filters.estatus,page,order:filters.order,direction:filters.direction},session.value.accessToken); customers.value=result.items; totalPages.value=result.pages; currentPage.value=page }
+/** Authenticates only Admin or Recepcionista and opens the client workspace. */
+async function login(){ clear(); loading.value=true; try{session.value=await tallerFacade.login(email.value,password.value); if(!tallerFacade.canRegisterClients(session.value))throw new Error('Acceso no autorizado.'); await loadWorkshops(); screen.value='clients'}catch(e){error.value=e.message}finally{loading.value=false} }
+/** Looks up client CP through the Facade and permits manual input for unknown CPs. */
+async function lookupClientCp(){ if(client.postalCode.length!==5)return; const data=await tallerFacade.postalCode(client.postalCode); colonies.value=data.colonias||[]; if(colonies.value.length){client.state=data.estado;client.municipality=data.municipio;client.neighborhood=colonies.value[0]}else{client.state='';client.municipality='';client.neighborhood='';success.value='CP no verificado: captura manualmente la dirección.'} }
+/** Looks up workshop CP through the Facade and permits manual input for unknown CPs. */
+async function lookupWorkshopCp(){ if(workshop.cp.length!==5)return; const data=await tallerFacade.postalCode(workshop.cp); workshopColonies.value=data.colonias||[]; if(workshopColonies.value.length){workshop.estado=data.estado;workshop.municipio=data.municipio;workshop.colonia=workshopColonies.value[0]}else{workshop.estado='';workshop.municipio='';workshop.colonia='';success.value='CP no verificado: captura manualmente la dirección.'} }
+/** Saves one validated customer and reloads its workshop list. */
+async function saveClient(){ clear(); if(!photo.value&&!editingId.value){error.value='La fotografía es obligatoria.';return} if(!client.tallerId){error.value='Selecciona un taller.';return} loading.value=true; try{const payload={...client,age:Number(client.age),workEmail:client.workEmail||null};const r=editingId.value?await tallerFacade.updateClient(editingId.value,payload,photo.value,session.value.accessToken):await tallerFacade.createClient(payload,photo.value,session.value.accessToken);success.value=r.message;editingId.value=null;await loadCustomers();}catch(e){error.value=e.message}finally{loading.value=false} }
+/** Saves one administrator-only workshop using the Facade. */
+async function saveWorkshop(){ clear(); if(!workshopPhoto.value){error.value='La fotografía del negocio es obligatoria.';return} loading.value=true; try{const r=await tallerFacade.createWorkshop(workshop,workshopPhoto.value,session.value.accessToken);success.value=r.message; await loadWorkshops(); screen.value='clients'}catch(e){error.value=e.message}finally{loading.value=false} }
+/** Reassigns a listed customer after the user chooses a destination workshop. */
+async function moveCustomer(id,event){ clear(); try{success.value=(await tallerFacade.moveClient(id,Number(event.target.value),session.value.accessToken)).message;await loadCustomers()}catch(e){error.value=e.message} }
+/** Suspends a customer using the backend administrator authorization. */
+async function suspend(id){ clear(); try{success.value=(await tallerFacade.suspendClient(id,session.value.accessToken)).message;await loadCustomers()}catch(e){error.value=e.message} }
+/** Retrieves and displays the complete protected profile selected from the grid. */
+async function showDetail(id){clear();try{detail.value=await tallerFacade.clientDetail(id,session.value.accessToken)}catch(e){error.value=e.message}}
+/** Loads a client into the validated form so it can be edited or moved to another workshop. */
+async function editCustomer(id){await showDetail(id);if(!detail.value)return;Object.assign(client,detail.value);client.postalCode=detail.value.postalCode;editingId.value=id;photo.value=null;await lookupClientCp();window.scrollTo({top:0,behavior:'smooth'})}
+/** Returns the client form to creation mode without deleting entered data. */
+function cancelEdit(){editingId.value=null;photo.value=null;clear()}
+/** Ends the local session and returns to login. */
+function logout(){session.value=null;screen.value='login';clear()}
 </script>
 
 <template>
-  <main class="min-h-screen overflow-hidden bg-[#f8f9fc] p-4 sm:p-7 lg:p-10">
-    <section class="mx-auto grid min-h-[calc(100vh-2rem)] max-w-[1320px] overflow-hidden rounded-[28px] bg-white shadow-[0_24px_70px_rgba(26,43,72,.10)] lg:min-h-[720px] lg:grid-cols-[1.08fr_.92fr]">
-      <aside class="relative hidden overflow-hidden bg-[#102a45] p-12 text-white lg:block">
-        <div class="absolute -left-20 top-28 h-64 w-64 rounded-full border border-white/10"></div>
-        <div class="absolute -bottom-28 -right-20 h-96 w-96 rounded-full bg-[#1f7190]/40 blur-2xl"></div>
-        <div class="relative flex h-full flex-col">
-          <div class="flex items-center gap-3 text-lg font-bold tracking-tight"><span class="grid h-10 w-10 place-items-center rounded-xl bg-[#e8b64b] text-[#102a45]"><Wrench :size="21" /></span>Taller Norte</div>
-          <div class="my-auto max-w-md">
-            <div class="mb-6 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 text-xs font-semibold text-[#f4cf72]"><span class="h-1.5 w-1.5 rounded-full bg-[#e8b64b]"></span>GESTIÓN INTELIGENTE</div>
-            <h1 class="text-5xl font-semibold leading-[1.08] tracking-[-.04em]">Tu taller,<br><span class="text-[#f1c95f]">siempre en orden.</span></h1>
-            <p class="mt-6 max-w-sm text-base leading-7 text-slate-300">Controla reparaciones, mantén informados a tus clientes y haz que cada vehículo vuelva a rodar con confianza.</p>
-          </div>
-          <div class="flex items-center gap-6 text-sm text-slate-300"><span class="flex items-center gap-2"><CheckCircle2 :size="16" class="text-[#e8b64b]"/> Órdenes en tiempo real</span><span class="flex items-center gap-2"><ShieldCheck :size="16" class="text-[#e8b64b]"/> Información segura</span></div>
-        </div>
-      </aside>
-
-      <section class="relative flex items-center justify-center px-6 py-12 sm:px-12 lg:px-16">
-        <div class="absolute right-7 top-7 flex items-center gap-2 text-xs font-medium text-slate-500"><span class="hidden sm:inline">¿Necesitas ayuda?</span><button class="rounded-full border border-slate-200 px-3 py-1.5 text-slate-700 transition hover:border-[#1b6683] hover:text-[#1b6683]">Soporte</button></div>
-        <div class="w-full max-w-[390px]">
-          <div class="mb-9 lg:hidden"><div class="flex items-center gap-2 font-bold"><span class="grid h-9 w-9 place-items-center rounded-xl bg-[#e8b64b] text-[#102a45]"><Wrench :size="19" /></span>Taller Norte</div></div>
-          <template v-if="submitted">
-            <div class="rounded-3xl border border-emerald-100 bg-emerald-50 p-7 text-center"><CheckCircle2 class="mx-auto text-emerald-600" :size="44"/><h2 class="mt-5 text-2xl font-bold">{{ screen === 'login' ? 'Sesión iniciada' : screen === 'register' ? 'Cuenta creada' : 'Revisa tu correo' }}</h2><p class="mt-2 text-sm leading-6 text-slate-600">{{ screen === 'login' ? 'Tus credenciales fueron verificadas correctamente.' : screen === 'register' ? 'Tu cuenta se registró correctamente. Ya puedes iniciar sesión.' : 'Si existe una cuenta con ese correo, recibirás instrucciones para continuar.' }}</p><button @click="screen='login'; submitted=false" class="mt-6 text-sm font-bold text-[#1b6683]">{{ screen === 'login' ? 'Continuar' : 'Volver al inicio de sesión' }}</button></div>
-          </template>
-          <template v-else>
-            <button v-if="screen !== 'login'" @click="screen='login'" class="mb-7 flex items-center gap-2 text-sm font-semibold text-slate-500 hover:text-[#1b6683]"><ArrowLeft :size="17"/> Volver</button>
-            <p class="mb-3 text-xs font-bold tracking-[.14em] text-[#1b6683]">BIENVENIDO</p>
-            <h2 class="text-3xl font-bold tracking-[-.035em] text-[#17253a]">{{ screen === 'login' ? 'Inicia sesión' : screen === 'register' ? 'Crea tu cuenta' : 'Recupera tu acceso' }}</h2>
-            <p class="mt-3 text-sm leading-6 text-slate-500">{{ screen === 'login' ? 'Ingresa tus datos para administrar el taller.' : screen === 'register' ? 'Empieza a gestionar tu vehículo o tu equipo.' : message }}</p>
-            <form @submit.prevent="submit" class="mt-8 space-y-4">
-              <label v-if="screen === 'register'" class="block"><span class="mb-1.5 block text-sm font-semibold text-slate-700">Nombre completo</span><span class="relative block"><UserRound class="absolute left-4 top-3.5 text-slate-400" :size="18"/><input v-model="name" required placeholder="Ej. Mariana López" class="w-full rounded-xl border border-slate-200 bg-white py-3 pl-11 pr-4 text-sm outline-none transition placeholder:text-slate-400 focus:border-[#287692] focus:ring-4 focus:ring-[#287692]/10"/></span></label>
-              <label class="block"><span class="mb-1.5 block text-sm font-semibold text-slate-700">Correo electrónico</span><span class="relative block"><Mail class="absolute left-4 top-3.5 text-slate-400" :size="18"/><input v-model="email" required type="email" placeholder="nombre@correo.com" class="w-full rounded-xl border border-slate-200 bg-white py-3 pl-11 pr-4 text-sm outline-none transition placeholder:text-slate-400 focus:border-[#287692] focus:ring-4 focus:ring-[#287692]/10"/></span></label>
-              <template v-if="screen !== 'forgot'"><label class="block"><span class="mb-1.5 block text-sm font-semibold text-slate-700">Contraseña</span><span class="relative block"><LockKeyhole class="absolute left-4 top-3.5 text-slate-400" :size="18"/><input v-model="password" required :type="showPassword ? 'text' : 'password'" placeholder="••••••••" class="w-full rounded-xl border border-slate-200 bg-white py-3 pl-11 pr-11 text-sm outline-none transition placeholder:text-slate-400 focus:border-[#287692] focus:ring-4 focus:ring-[#287692]/10"/><button type="button" @click="showPassword=!showPassword" class="absolute right-3.5 top-3 text-slate-400 hover:text-slate-600"><EyeOff v-if="showPassword" :size="18"/><Eye v-else :size="18"/></button></span></label>
-              <div v-if="screen === 'login'" class="flex justify-end"><button type="button" @click="screen='forgot'" class="text-sm font-semibold text-[#1b6683] hover:underline">¿Olvidaste tu contraseña?</button></div></template>
-              <fieldset v-if="screen === 'register'" class="pt-1"><legend class="mb-2 text-sm font-semibold text-slate-700">Quiero registrarme como</legend><div class="grid grid-cols-2 gap-3"><button type="button" @click="role='cliente'" :class="role==='cliente' ? 'border-[#1b6683] bg-[#edf7fa] text-[#175a74]' : 'border-slate-200 text-slate-500'" class="rounded-xl border p-3 text-sm font-semibold transition">Cliente</button><button type="button" @click="role='empleado'" :class="role==='empleado' ? 'border-[#1b6683] bg-[#edf7fa] text-[#175a74]' : 'border-slate-200 text-slate-500'" class="rounded-xl border p-3 text-sm font-semibold transition">Empleado</button></div></fieldset>
-              <button class="mt-2 flex w-full items-center justify-center gap-2 rounded-xl bg-[#1b6683] py-3.5 text-sm font-bold text-white shadow-[0_9px_18px_rgba(27,102,131,.18)] transition hover:bg-[#15566f] active:scale-[.99]">{{ screen === 'login' ? 'Entrar al sistema' : screen === 'register' ? 'Crear mi cuenta' : 'Enviar instrucciones' }} <ArrowRight :size="17"/></button>
-              <p v-if="error" role="alert" class="rounded-xl bg-red-50 px-3 py-2.5 text-center text-sm text-red-700">{{ error }}</p>
-            </form>
-            <p v-if="screen !== 'forgot'" class="mt-7 text-center text-sm text-slate-500">{{ screen === 'login' ? '¿Aún no tienes una cuenta?' : '¿Ya tienes una cuenta?' }} <button @click="screen=screen==='login' ? 'register' : 'login'" class="font-bold text-[#1b6683] hover:underline">{{ screen === 'login' ? 'Regístrate' : 'Inicia sesión' }}</button></p>
-            <p v-if="screen === 'login'" class="mt-8 text-center text-xs text-slate-400">Al continuar, aceptas los términos de uso y aviso de privacidad.</p>
-          </template>
-        </div>
-      </section>
-    </section>
-  </main>
+ <main class="min-h-screen bg-slate-50 p-5"><section class="mx-auto max-w-6xl rounded-3xl bg-white shadow-xl">
+  <header class="flex items-center justify-between border-b p-6"><h1 class="flex items-center gap-2 text-xl font-bold text-slate-800"><Wrench class="text-cyan-700"/>Taller Norte</h1><div v-if="session" class="flex gap-4 text-sm"><span>{{session.fullName}} · {{session.role}}</span><button @click="logout" class="font-bold text-cyan-700">Salir</button></div></header>
+  <section v-if="screen==='login'" class="mx-auto max-w-md p-10"><h2 class="text-3xl font-bold">Inicia sesión</h2><p class="mt-2 text-slate-500">Administrador y Recepcionista</p><form @submit.prevent="login" class="mt-6 space-y-4"><label class="field">Correo<input v-model.trim="email" type="email" required/></label><label class="field">Contraseña<input v-model="password" type="password" required/></label><p v-if="error" class="notice error">{{error}}</p><button :disabled="loading" class="primary">{{loading?'Ingresando…':'Entrar'}}</button></form></section>
+  <section v-else class="p-6 md:p-10"><nav class="mb-7 flex gap-3 border-b pb-4"><button @click="screen='clients'" class="tab">Clientes</button><button v-if="isAdmin" @click="screen='workshops'" class="tab">Talleres</button></nav>
+   <p v-if="error" class="notice error">{{error}}</p><p v-if="success" class="notice success">{{success}}</p>
+   <form v-if="screen==='clients'" @submit.prevent="saveClient" class="space-y-6"><div><h2 class="title">{{editingId?'Editar cliente':'Registrar cliente'}}</h2><p class="muted">Campos obligatorios marcados con *. El CP desconocido se captura como no verificado.</p></div><div class="grid gap-4 md:grid-cols-2"><label class="field">Taller *<select v-model="client.tallerId" required @change="loadCustomers()"><option value="">Selecciona un taller</option><option v-for="item in workshops" :key="item.id" :value="item.id">{{item.nombre}}</option></select></label><label class="field">Nombre completo *<input v-model.trim="client.fullName" required/></label><label class="field">Contacto alternativo *<input v-model.trim="client.alternateContactName" required/></label><label class="field">Edad *<input v-model.number="client.age" type="number" min="0" max="130" required/></label><label class="field">Fecha nacimiento *<input v-model="client.birthDate" type="date" required/></label><label class="field">Teléfono personal *<input v-model.trim="client.personalPhone" pattern="[0-9+() -]{7,20}" required/></label><label class="field">Teléfono trabajo *<input v-model.trim="client.workPhone" pattern="[0-9+() -]{7,20}" required/></label><label class="field">Email *<input v-model.trim="client.email" type="email" required/></label><label class="field">Email trabajo<input v-model.trim="client.workEmail" type="email"/></label><label class="field md:col-span-2">Fotografía {{editingId?'':'*'}}<input type="file" accept="image/jpeg,image/png,image/webp,image/gif" :required="!editingId" @change="e=>chooseImage(e,photo)"/></label></div><fieldset class="grid gap-4 border-t pt-5 md:grid-cols-2"><legend class="mb-3 font-bold">Dirección</legend><label class="field">Código postal *<input v-model="client.postalCode" inputmode="numeric" pattern="[0-9]{5}" maxlength="5" required @input="lookupClientCp"/></label><label class="field">Colonia *<select v-if="colonies.length" v-model="client.neighborhood"><option v-for="item in colonies" :key="item">{{item}}</option></select><input v-else v-model.trim="client.neighborhood" required/></label><label class="field">Estado *<input v-model="client.state" :readonly="colonies.length>0" required/></label><label class="field">Municipio *<input v-model="client.municipality" :readonly="colonies.length>0" required/></label><label class="field md:col-span-2">Calle *<input v-model.trim="client.street" required/></label></fieldset><div class="flex gap-3"><button :disabled="loading" class="primary">{{loading?'Guardando…':editingId?'Actualizar cliente':'Guardar cliente'}}</button><button v-if="editingId" type="button" @click="cancelEdit" class="tab">Cancelar edición</button></div></form>
+   <section v-if="screen==='clients'&&client.tallerId" class="mt-10 border-t pt-6"><div class="flex flex-wrap items-center justify-between gap-3"><h3 class="text-xl font-bold">Clientes del taller</h3><div class="flex gap-2"><select v-model="filters.estatus" @change="loadCustomers(0)"><option value="TODOS">Todos</option><option value="ACTIVO">Activos</option><option value="SUSPENDIDO">Suspendidos</option></select><select v-model="filters.order" @change="loadCustomers(0)"><option value="fullName">Nombre</option><option value="createdAt">Fecha</option><option value="estatus">Estatus</option></select><button @click="filters.direction=filters.direction==='asc'?'desc':'asc';loadCustomers(0)" class="tab">{{filters.direction==='asc'?'↑ Asc':'↓ Desc'}}</button></div></div><div class="mt-4 grid gap-3 md:grid-cols-2"><article v-for="item in customers" :key="item.id" class="rounded-xl border p-4" :class="item.estatus==='SUSPENDIDO'?'border-red-300 bg-red-50':''"><div class="flex gap-3"><img :src="item.foto" class="h-14 w-14 rounded-full object-cover" alt="Foto del cliente"/><div><b>{{item.nombre}}</b><p class="text-sm text-slate-500">{{item.email}}</p><span v-if="item.estatus==='SUSPENDIDO'" class="text-xs font-bold text-red-600">SUSPENDIDO</span></div></div><div class="mt-3 flex flex-wrap gap-2"><button @click="showDetail(item.id)" class="tab">Detalle</button><button @click="editCustomer(item.id)" class="tab">Editar</button><select @change="moveCustomer(item.id,$event)"><option value="">Mover a taller…</option><option v-for="shop in workshops.filter(s=>s.id!==item.tallerId)" :value="shop.id">{{shop.nombre}}</option></select><button v-if="isAdmin&&item.estatus==='ACTIVO'" @click="suspend(item.id)" class="text-sm font-bold text-red-600">Suspender</button></div></article></div><article v-if="detail" class="mt-4 rounded-xl bg-slate-100 p-4"><button @click="detail=null" class="float-right text-slate-500">Cerrar</button><h4 class="font-bold">Detalle completo: {{detail.fullName}}</h4><p>{{detail.email}} · {{detail.personalPhone}} · {{detail.workPhone}}</p><p>{{detail.street}}, {{detail.neighborhood}}, {{detail.municipality}}, {{detail.state}}, {{detail.postalCode}}</p></article><div class="mt-4 flex gap-2"><button :disabled="currentPage===0" @click="loadCustomers(currentPage-1)" class="tab">Anterior</button><span class="p-2 text-sm">Página {{currentPage+1}} de {{totalPages}}</span><button :disabled="currentPage+1>=totalPages" @click="loadCustomers(currentPage+1)" class="tab">Siguiente</button></div></section>
+   <form v-if="screen==='workshops'" @submit.prevent="saveWorkshop" class="space-y-6"><div><h2 class="title">Registrar taller</h2><p class="muted">Solo Administrador. El CP desconocido se captura como no verificado.</p></div><div class="grid gap-4 md:grid-cols-2"><label class="field">Nombre *<input v-model.trim="workshop.nombre" required/></label><label class="field">Razón social *<input v-model.trim="workshop.razonSocial" required/></label><label class="field">RFC *<input v-model.trim="workshop.rfc" maxlength="13" required/></label><label class="field">Teléfono *<input v-model.trim="workshop.telefono" pattern="[0-9+() -]{7,20}" required/></label><label class="field">Email *<input v-model.trim="workshop.email" type="email" required/></label><label class="field">Foto *<input type="file" accept="image/jpeg,image/png,image/webp,image/gif" required @change="e=>chooseImage(e,workshopPhoto)"/></label><label class="field">Código postal *<input v-model="workshop.cp" inputmode="numeric" pattern="[0-9]{5}" maxlength="5" required @input="lookupWorkshopCp"/></label><label class="field">Colonia *<select v-if="workshopColonies.length" v-model="workshop.colonia"><option v-for="item in workshopColonies" :key="item">{{item}}</option></select><input v-else v-model.trim="workshop.colonia" required/></label><label class="field">Estado *<input v-model="workshop.estado" :readonly="workshopColonies.length>0" required/></label><label class="field">Municipio *<input v-model="workshop.municipio" :readonly="workshopColonies.length>0" required/></label><label class="field md:col-span-2">Calle *<input v-model.trim="workshop.calle" required/></label></div><button :disabled="loading" class="primary">{{loading?'Guardando…':'Guardar taller'}}</button></form>
+  </section>
+ </section></main>
 </template>
+
+<style scoped>
+.field{display:flex;flex-direction:column;gap:.35rem;font-size:.875rem;font-weight:600;color:#334155}.field input,.field select,select{border:1px solid #cbd5e1;border-radius:.6rem;padding:.65rem;background:#fff;font-weight:400}.primary{border-radius:.65rem;background:#0e7490;padding:.75rem 1.2rem;color:#fff;font-weight:700}.primary:disabled{opacity:.55}.tab{border-radius:.5rem;padding:.45rem .7rem;font-weight:700;color:#0e7490}.title{font-size:1.65rem;font-weight:800}.muted{color:#64748b;font-size:.875rem}.notice{margin-bottom:1rem;border-radius:.65rem;padding:.75rem;font-size:.875rem}.error{background:#fef2f2;color:#b91c1c}.success{background:#ecfdf5;color:#047857}
+</style>

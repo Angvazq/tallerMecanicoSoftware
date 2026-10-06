@@ -3,7 +3,19 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "scripts": { "dev": "vite", "build": "vite build", "preview": "vite preview" },
-  "dependencies": { "@vitejs/plugin-vue": "latest", "vite": "latest", "vue": "latest", "lucide-vue-next": "latest", "tailwindcss": "latest", "@tailwindcss/vite": "latest" },
-  "devDependencies": {}
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "diagram:components": "node scripts/generar_diagrama_archify.mjs"
+  },
+  "dependencies": {
+    "@tailwindcss/vite": "latest",
+    "@vitejs/plugin-vue": "latest",
+    "archify": "^0.0.4",
+    "lucide-vue-next": "latest",
+    "tailwindcss": "latest",
+    "vite": "latest",
+    "vue": "latest"
+  }
 }

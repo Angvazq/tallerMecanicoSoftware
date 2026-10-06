@@ -1,0 +1,25 @@
+-- Crea el registro de clientes con restricciones que evitan duplicados por contacto.
+CREATE TABLE IF NOT EXISTS clientes (
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  full_name VARCHAR(120) NOT NULL,
+  alternate_contact_name VARCHAR(120) NOT NULL,
+  age INT NOT NULL,
+  birth_date DATE NOT NULL,
+  personal_phone VARCHAR(20) NOT NULL,
+  work_phone VARCHAR(20) NOT NULL,
+  email VARCHAR(254) NOT NULL,
+  work_email VARCHAR(254) NULL,
+  photo_data LONGBLOB NOT NULL,
+  photo_content_type VARCHAR(100) NOT NULL,
+  street VARCHAR(255) NOT NULL,
+  neighborhood VARCHAR(120) NOT NULL,
+  municipality VARCHAR(120) NOT NULL,
+  state VARCHAR(120) NOT NULL,
+  postal_code VARCHAR(10) NOT NULL,
+  created_at DATETIME(6) NOT NULL,
+  PRIMARY KEY (id),
+  CONSTRAINT uk_clientes_email UNIQUE (email),
+  CONSTRAINT uk_clientes_work_email UNIQUE (work_email),
+  CONSTRAINT uk_clientes_personal_phone UNIQUE (personal_phone),
+  CONSTRAINT uk_clientes_work_phone UNIQUE (work_phone)
+);

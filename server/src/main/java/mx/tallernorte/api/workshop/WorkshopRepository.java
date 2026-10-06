@@ -1,0 +1,1 @@
+package mx.tallernorte.api.workshop; import org.springframework.data.jpa.repository.JpaRepository; public interface WorkshopRepository extends JpaRepository<Workshop,Long>{boolean existsByRfc(String rfc); boolean existsByNombreAndCalleAndColoniaAndMunicipioAndEstadoAndCp(String n,String c,String co,String m,String e,String cp);}

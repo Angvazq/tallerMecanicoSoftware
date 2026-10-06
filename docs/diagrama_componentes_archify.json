@@ -1,0 +1,69 @@
+{
+  "label": "Registro de clientes",
+  "nodes": [
+    {
+      "label": "Interfaz Vue",
+      "nodes": [
+        {
+          "label": "App.vue",
+          "nodes": []
+        },
+        {
+          "label": "Validación de formulario",
+          "nodes": []
+        },
+        {
+          "label": "Carga de fotografía",
+          "nodes": []
+        }
+      ]
+    },
+    {
+      "label": "Capa de aplicación",
+      "nodes": [
+        {
+          "label": "TallerFacade",
+          "nodes": []
+        },
+        {
+          "label": "ApiRepository",
+          "nodes": []
+        }
+      ]
+    },
+    {
+      "label": "API REST Spring Boot",
+      "nodes": [
+        {
+          "label": "AuthController",
+          "nodes": []
+        },
+        {
+          "label": "AuthSessionService",
+          "nodes": []
+        },
+        {
+          "label": "ClientController",
+          "nodes": []
+        },
+        {
+          "label": "ClientRepository",
+          "nodes": []
+        }
+      ]
+    },
+    {
+      "label": "Persistencia MariaDB",
+      "nodes": [
+        {
+          "label": "users",
+          "nodes": []
+        },
+        {
+          "label": "clientes",
+          "nodes": []
+        }
+      ]
+    }
+  ]
+}

@@ -12,6 +12,8 @@ import java.util.List;
 @Configuration @EnableWebSecurity
 public class SecurityConfig {
   @Bean PasswordEncoder passwordEncoder() { return new BCryptPasswordEncoder(12); }
-  @Bean SecurityFilterChain filterChain(HttpSecurity http) throws Exception { return http.csrf(c->c.disable()).cors(c->{}).sessionManagement(s->s.sessionCreationPolicy(SessionCreationPolicy.STATELESS)).authorizeHttpRequests(a->a.requestMatchers(HttpMethod.POST,"/api/auth/**").permitAll().anyRequest().authenticated()).build(); }
-  @Bean CorsConfigurationSource corsConfigurationSource() { var c=new CorsConfiguration(); c.setAllowedOrigins(List.of("http://localhost:5173")); c.setAllowedMethods(List.of("POST","OPTIONS")); c.setAllowedHeaders(List.of("Content-Type")); var s=new UrlBasedCorsConfigurationSource(); s.registerCorsConfiguration("/**",c); return s; }
+  /** Lets controllers validate the opaque bearer token; the client endpoint rejects unauthenticated roles itself. */
+  @Bean SecurityFilterChain filterChain(HttpSecurity http) throws Exception { return http.csrf(c->c.disable()).cors(c->{}).sessionManagement(s->s.sessionCreationPolicy(SessionCreationPolicy.STATELESS)).authorizeHttpRequests(a->a.requestMatchers(HttpMethod.POST,"/api/auth/**").permitAll().anyRequest().permitAll()).build(); }
+  /** Defines only the local SPA origin and headers required by authenticated requests. */
+  @Bean CorsConfigurationSource corsConfigurationSource() { var c=new CorsConfiguration(); c.setAllowedOrigins(List.of("http://localhost:5173")); c.setAllowedMethods(List.of("POST","OPTIONS")); c.setAllowedHeaders(List.of("Content-Type", "Authorization")); var s=new UrlBasedCorsConfigurationSource(); s.registerCorsConfiguration("/**",c); return s; }
 }
