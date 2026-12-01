@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Diagrama de fases — Órdenes de reparación</title>
+  <style>
+    :root{font-family:Inter,ui-sans-serif,system-ui,sans-serif;color:#172033;background:#f3f7fa}*{box-sizing:border-box}body{margin:0;padding:32px}main{max-width:1320px;margin:auto}.eyebrow{color:#0e7490;font-size:12px;font-weight:900;letter-spacing:.14em}.hero h1{margin:8px 0;font-size:34px}.hero p{max-width:850px;margin:0;color:#64748b}.phase-row{display:grid;grid-template-columns:repeat(5,1fr);gap:18px;margin:28px 0}.phase{position:relative;border-radius:18px;background:white;padding:18px;box-shadow:0 12px 28px #19324a12;border-top:5px solid #0e7490}.phase:not(:last-child):after{content:'→';position:absolute;right:-17px;top:48%;z-index:2;color:#78909c;font-size:24px;font-weight:900}.phase h2{margin:0 0 8px;font-size:16px}.phase p{margin:0;color:#64748b;font-size:13px}.done{border-color:#059669}.current{border-color:#0e7490;background:#ecfeff}.future{border-color:#94a3b8;background:#f8fafc}.tag{display:inline-flex;margin-top:12px;border-radius:99px;padding:4px 8px;font-size:11px;font-weight:800;background:#dbeafe;color:#1d4ed8}.lanes{display:grid;grid-template-columns:repeat(4,1fr);gap:18px}.lane{border-radius:20px;background:white;padding:18px;box-shadow:0 12px 28px #19324a12}.lane h3{margin:0 0 14px;color:#0f5668}.card{position:relative;margin:12px 0;border:1px solid #cbdce2;border-radius:13px;padding:13px;background:#f8fcfd;font-size:13px;font-weight:800}.card small{display:block;margin-top:5px;color:#64748b;font-weight:400}.card:not(:last-child):after{content:'↓';display:block;position:absolute;bottom:-23px;left:50%;color:#78909c}.footer{margin-top:20px;border-left:4px solid #0e7490;border-radius:10px;background:#ecfeff;padding:14px;color:#155e75;font-size:13px}@media(max-width:950px){.phase-row,.lanes{grid-template-columns:1fr}.phase:not(:last-child):after{content:'↓';right:50%;top:auto;bottom:-20px}}
+  </style>
+</head>
+<body>
+<main>
+  <header class="hero"><div class="eyebrow">TALLER NORTE · DIAGRAMA DE FASES</div><h1>De la identidad a la entrega interna a diagnóstico</h1><p>La fase actual concluye en el traspaso interno. El diagnóstico técnico, la cotización PDF y los procesos posteriores permanecen fuera de este incremento.</p></header>
+  <section class="phase-row" aria-label="Fases del producto">
+    <article class="phase done"><h2>1. Identidad</h2><p>Autenticación, roles y permisos.</p><span class="tag">Completado</span></article>
+    <article class="phase done"><h2>2. Base operativa</h2><p>Clientes, talleres, vehículos y catálogos.</p><span class="tag">Completado</span></article>
+    <article class="phase current"><h2>3. Recepción</h2><p>Folio, ingreso, evidencia, corrección y auditoría.</p><span class="tag">Incremento actual</span></article>
+    <article class="phase current"><h2>4. Traspaso interno</h2><p>Responsable y entrega al área de diagnóstico.</p><span class="tag">Incremento actual</span></article>
+    <article class="phase future"><h2>5. Procesos posteriores</h2><p>Diagnóstico, cotización PDF, reparación, entrega y cobranza.</p><span class="tag">Pendiente</span></article>
+  </section>
+  <section class="lanes" aria-label="Componentes del incremento actual">
+    <article class="lane"><h3>Interfaz Vue</h3><div class="card">Registrar recepción<small>Cliente, vehículo, kilometraje, combustible, motivo, condiciones y evidencia.</small></div><div class="card">Consultar y corregir<small>Conserva asociaciones y bloquea la corrección después del diagnóstico.</small></div><div class="card">Asignar y entregar<small>Acciones visibles según rol con confirmación del traspaso.</small></div></article>
+    <article class="lane"><h3>Facade y Repository</h3><div class="card">TallerFacade<small>Coordina el flujo sin acceso directo a red desde la vista.</small></div><div class="card">ApiRepository<small>POST, GET, PUT y PATCH autenticados hacia servicios RESTful.</small></div></article>
+    <article class="lane"><h3>Spring Boot</h3><div class="card">Autorización<small>Valida sesión, rol, taller y acceso a la orden.</small></div><div class="card">Servicio transaccional<small>Bloquea la orden, valida la transición y audita el mismo cambio.</small></div><div class="card">Consulta paginada<small>JOIN y proyección de diez órdenes por página.</small></div></article>
+    <article class="lane"><h3>MariaDB</h3><div class="card">ordenes_reparacion<small>Folio único y relaciones con taller, cliente, vehículo y responsables.</small></div><div class="card">ordenes_auditoria<small>Apertura, corrección, asignación, traspaso y cancelación.</small></div><div class="card">Integridad<small>FK, índices y preservación histórica sin borrado físico.</small></div></article>
+  </section>
+  <p class="footer"><strong>Límite funcional:</strong> “DIAGNOSTICO” representa únicamente que la orden fue entregada al área. No implica que exista diagnóstico técnico ni cotización.</p>
+</main>
+</body>
+</html>

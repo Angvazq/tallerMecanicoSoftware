@@ -1,0 +1,41 @@
+services:
+  db:
+    build:
+      context: .
+      dockerfile: Dockerfile.database
+    environment:
+      MARIADB_DATABASE: taller_norte
+      MARIADB_USER: angel
+      MARIADB_PASSWORD: ${DB_PASSWORD:-angel123}
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-root_taller_local}
+    volumes:
+      - taller_mysql:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+    environment:
+      DB_URL: jdbc:mariadb://db:3306/taller_norte?useSsl=false
+      DB_USERNAME: angel
+      DB_PASSWORD: ${DB_PASSWORD:-angel123}
+    depends_on:
+      db:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile.frontend
+    ports:
+      - "8088:80"
+    depends_on:
+      - backend
+
+volumes:
+  taller_mysql:

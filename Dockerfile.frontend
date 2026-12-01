@@ -1,0 +1,5 @@
+# Sirve el paquete Vue ya compilado, sin descargar paquetes npm dentro de Docker.
+FROM nginx:latest
+COPY docker/nginx/default.conf /etc/nginx/conf.d/default.conf
+COPY dist /usr/share/nginx/html
+EXPOSE 80

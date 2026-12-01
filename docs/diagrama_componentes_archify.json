@@ -1,19 +1,44 @@
 {
-  "label": "Registro de clientes",
+  "label": "Recepción y traspaso interno",
   "nodes": [
+    {
+      "label": "Actores y permisos",
+      "nodes": [
+        {
+          "label": "Administrador: consulta y cancela",
+          "nodes": []
+        },
+        {
+          "label": "Recepcionista: abre y corrige",
+          "nodes": []
+        },
+        {
+          "label": "Asesor: asigna y entrega",
+          "nodes": []
+        },
+        {
+          "label": "Mecánico: consulta asignadas",
+          "nodes": []
+        }
+      ]
+    },
     {
       "label": "Interfaz Vue",
       "nodes": [
         {
-          "label": "App.vue",
+          "label": "Registrar recepción",
           "nodes": []
         },
         {
-          "label": "Validación de formulario",
+          "label": "Consultar y corregir ingreso",
           "nodes": []
         },
         {
-          "label": "Carga de fotografía",
+          "label": "Asignar responsable",
+          "nodes": []
+        },
+        {
+          "label": "Confirmar entrega a diagnóstico",
           "nodes": []
         }
       ]
@@ -26,7 +51,7 @@
           "nodes": []
         },
         {
-          "label": "ApiRepository",
+          "label": "ApiRepository RESTful",
           "nodes": []
         }
       ]
@@ -35,19 +60,19 @@
       "label": "API REST Spring Boot",
       "nodes": [
         {
-          "label": "AuthController",
+          "label": "AuthSessionService: rol y taller",
           "nodes": []
         },
         {
-          "label": "AuthSessionService",
+          "label": "RepairOrderController",
           "nodes": []
         },
         {
-          "label": "ClientController",
+          "label": "RepairOrderService: transacciones",
           "nodes": []
         },
         {
-          "label": "ClientRepository",
+          "label": "RepairOrderQueryService: paginación",
           "nodes": []
         }
       ]
@@ -56,11 +81,40 @@
       "label": "Persistencia MariaDB",
       "nodes": [
         {
-          "label": "users",
+          "label": "ordenes_reparacion",
           "nodes": []
         },
         {
-          "label": "clientes",
+          "label": "ordenes_auditoria",
+          "nodes": []
+        },
+        {
+          "label": "clientes y vehiculos",
+          "nodes": []
+        },
+        {
+          "label": "users con contexto de taller",
+          "nodes": []
+        }
+      ]
+    },
+    {
+      "label": "Resultado del incremento",
+      "nodes": [
+        {
+          "label": "Folio único",
+          "nodes": []
+        },
+        {
+          "label": "Orden vinculada",
+          "nodes": []
+        },
+        {
+          "label": "Entrega interna auditada",
+          "nodes": []
+        },
+        {
+          "label": "Diagnóstico y cotización: siguiente incremento",
           "nodes": []
         }
       ]

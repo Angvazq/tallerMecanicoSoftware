@@ -1,0 +1,5 @@
+FROM mariadb:11.7
+COPY docker/mysql-init/01-schema.sql /docker-entrypoint-initdb.d/01-schema.sql
+COPY server/src/main/resources/db/migration/V5__estatus_soft_delete_vehiculos.sql /docker-entrypoint-initdb.d/05-estatus-soft-delete-vehiculos.sql
+COPY server/src/main/resources/db/migration/V6__auditoria_actualizacion_desactivacion_vehiculos.sql /docker-entrypoint-initdb.d/06-auditoria-vehiculos.sql
+COPY server/src/main/resources/db/migration/V7__recepcion_ordenes_reparacion.sql /docker-entrypoint-initdb.d/07-recepcion-ordenes.sql

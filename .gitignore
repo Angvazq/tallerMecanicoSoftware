@@ -7,3 +7,11 @@ server/target/
 CPdescargatxt/
 CPdescargatxt.zip
 sepomex.txt
+.chart-data-*/
+.codex-build/
+entregables/
+pruebas-rendimiento/
+resultados-rendimiento/
+resultados-seguridad/
+resultados-sqlmap/
+resultados-vegeta/

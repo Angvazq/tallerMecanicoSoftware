@@ -5,6 +5,7 @@ import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.Base64;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import mx.tallernorte.api.user.User;
 import mx.tallernorte.api.user.UserRepository;
@@ -33,14 +34,19 @@ public class AuthSessionService {
 
   /** Resolves a bearer token and confirms the current database role is authorized. */
   public User requireClientRegistrationAccess(String authorization) {
+    return requireRoles(authorization, Set.of(UserRole.ADMINISTRADOR, UserRole.RECEPCIONISTA));
+  }
+
+  /** Resuelve la sesión y exige uno de los roles indicados usando el rol vigente en base de datos. */
+  public User requireRoles(String authorization, Set<UserRole> allowedRoles) {
     if (authorization == null || !authorization.startsWith("Bearer ")) throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Autenticación requerida.");
     Session session = sessions.get(authorization.substring(7));
     if (session == null || session.expiresAt().isBefore(Instant.now())) {
       if (session != null) sessions.remove(authorization.substring(7));
       throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Sesión no válida o expirada.");
     }
-    User user = users.findById(session.userId()).orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Usuario no disponible."));
-    if (user.getRole() != UserRole.ADMINISTRADOR && user.getRole() != UserRole.RECEPCIONISTA) throw new ResponseStatusException(HttpStatus.FORBIDDEN, "No tienes autorización para registrar clientes.");
+    User user = users.findByIdAndDeletedAtIsNull(session.userId()).orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Usuario no disponible."));
+    if (!allowedRoles.contains(user.getRole())) throw new ResponseStatusException(HttpStatus.FORBIDDEN, "No tienes autorización para realizar esta operación.");
     return user;
   }
 }
